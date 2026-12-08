@@ -1,0 +1,49 @@
+# Render blueprint: Spring Boot API + MySQL, both on Render's free tier.
+# The API and the database share one env group, so DB_PASSWORD and
+# JWT_SECRET are generated once and match on both services.
+# After the frontend is on Vercel, set FRONTEND_URL on dailytasks-api to
+# that Vercel URL (or edit the value below before you deploy).
+envGroups:
+  - name: dailytasks-secrets
+    envVars:
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+
+services:
+  - type: web
+    name: dailytasks-api
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: mysql
+      - key: DB_URL
+        value: jdbc:mysql://dailytasks-mysql:3306/taskdb?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      - key: DB_USERNAME
+        value: taskuser
+      - key: FRONTEND_URL
+        value: https://daily-task-manager-frontend.vercel.app
+    envGroups:
+      - dailytasks-secrets
+
+  - type: pserv
+    name: dailytasks-mysql
+    env: docker
+    image:
+      url: mysql:8.4
+    disk:
+      name: dailytasks-mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 1
+    envVars:
+      - key: MYSQL_DATABASE
+        value: taskdb
+      - key: MYSQL_USER
+        value: taskuser
+    envGroups:
+      - dailytasks-secrets
